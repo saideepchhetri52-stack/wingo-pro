@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0b1020">
+<title>Wingo Pro</title>
+<style>
+:root{
+  --bg:#080c18;--panel:#10172a;--panel2:#151e35;--text:#eef3ff;--muted:#8f9bb5;
+  --line:#26314d;--accent:#6ea8ff;--green:#28d17c;--red:#ff5571;--yellow:#ffd166;
+}
+*{box-sizing:border-box} body{margin:0;background:linear-gradient(160deg,#080c18,#0d1425 55%,#090e1b);
+color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit} .app{max-width:1100px;margin:auto;padding:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.brand{font-size:25px;font-weight:800;letter-spacing:.4px}.brand span{color:var(--accent)}
+.badge{font-size:12px;color:var(--muted);border:1px solid var(--line);padding:6px 9px;border-radius:999px}
+.grid{display:grid;grid-template-columns:1.35fr .65fr;gap:14px}.panel{background:rgba(16,23,42,.9);border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:0 10px 35px #0004}
+h2,h3{margin:0 0 12px}.sub{color:var(--muted);font-size:13px}.prediction{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:14px 0}
+.metric{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:13px;text-align:center}
+.metric .value{font-size:25px;font-weight:800;margin-top:4px}.green{color:var(--green)}.red{color:var(--red)}.yellow{color:var(--yellow)}
+.conf{height:10px;background:#222c45;border-radius:10px;overflow:hidden;margin:10px 0}.conf>i{display:block;height:100%;background:var(--accent);width:0;transition:.35s}
+.actions{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.actions button,.primary{border:1px solid var(--line);background:#18223b;color:var(--text);border-radius:11px;padding:11px 8px;cursor:pointer;font-weight:700}.actions button:hover,.primary:hover{filter:brightness(1.15)}
+button.active{outline:2px solid var(--accent)} .primary{background:#245da8;border:0;width:100%;margin-top:10px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px}.controls input,.controls select{width:100%;background:#0b1222;border:1px solid var(--line);color:var(--text);padding:10px;border-radius:10px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:12px}.stat{background:#0c1323;border:1px solid var(--line);padding:11px;border-radius:11px}.stat b{display:block;font-size:20px;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);font-weight:600}
+.scroll{max-height:360px;overflow:auto}.row-good{color:var(--green)}.row-bad{color:var(--red)}.notice{background:#111b30;border-left:3px solid var(--yellow);padding:10px;border-radius:8px;color:#cbd5ea;font-size:12px;line-height:1.45}
+canvas{width:100%;height:190px;background:#0b1222;border:1px solid var(--line);border-radius:12px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0}
+@media(max-width:780px){.grid{grid-template-columns:1fr}.prediction{grid-template-columns:1fr 1fr 1fr}.stats{grid-template-columns:1fr 1fr}.actions{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:430px){.app{padding:10px}.prediction{gap:6px}.metric{padding:10px 5px}.metric .value{font-size:21px}.actions{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div><div class="brand">Wingo <span>Pro</span></div><div class="sub">Analysis • Prediction • Backtest</div></div>
+  <div class="badge">LOCAL / DEMO ENGINE</div>
+</header>
+
+<div class="grid">
+<section class="panel">
+  <h2>Prediction Engine</h2>
+  <div class="sub">Add the latest observed Wingo result. The engine recalculates its experimental signal.</div>
+  <div class="prediction">
+    <div class="metric"><div class="sub">Number</div><div id="pNum" class="value">—</div></div>
+    <div class="metric"><div class="sub">Size</div><div id="pSize" class="value">—</div></div>
+    <div class="metric"><div class="sub">Color</div><div id="pColor" class="value">—</div></div>
+  </div>
+  <div class="sub">Confidence: <b id="confidenceText">0%</b></div>
+  <div class="conf"><i id="confBar"></i></div>
+  <div class="notice" id="reason">Enter several historical results to activate the analysis.</div>
+  <div class="controls" style="margin-top:12px">
+    <input id="period" placeholder="Period ID (optional)">
+    <select id="result">
+      <option value="">Select result</option>
+      <option value="0">0</option><option value="1">1</option><option value="2">2</option>
+      <option value="3">3</option><option value="4">4</option><option value="5">5</option>
+      <option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option>
+    </select>
+  </div>
+  <button class="primary" id="addBtn">Add Result & Recalculate</button>
+  <div class="stats">
+    <div class="stat"><span class="sub">Samples</span><b id="samples">0</b></div>
+    <div class="stat"><span class="sub">Backtest Accuracy</span><b id="accuracy">—</b></div>
+    <div class="stat"><span class="sub">Current Streak</span><b id="streak">—</b></div>
+    <div class="stat"><span class="sub">Engine Status</span><b id="status">Waiting</b></div>
+  </div>
+</section>
+
+<section class="panel">
+  <h3>Engine Settings</h3>
+  <div class="sub">These affect the experimental scoring model.</div>
+  <div class="controls" style="margin-top:12px">
+    <label class="sub">Window<input id="window" type="number" min="5" max="100" value="20"></label>
+    <label class="sub">Min confidence<input id="minConf" type="number" min="0" max="100" value="55"></label>
+  </div>
+  <button class="primary" id="demoBtn">Load Demo Data</button>
+  <button class="actions" style="width:100%;margin-top:8px" id="clearBtn">Clear History</button>
+  <div style="margin-top:14px" class="notice">
+    This is an analysis/backtesting tool, not a guarantee of future Wingo outcomes. Random outcomes cannot be made reliably predictable by software.
+  </div>
+</section>
+
+<section class="panel">
+  <h3>Recent Result History</h3>
+  <div class="scroll"><table><thead><tr><th>Period</th><th>Result</th><th>Size</th><th>Color</th></tr></thead>
+  <tbody id="history"></tbody></table></div>
+</section>
+
+<section class="panel">
+  <h3>Backtest / Accuracy</h3>
+  <div class="sub">Walk-forward test: each prediction uses only results available before that point.</div>
+  <canvas id="chart" width="700" height="190"></canvas>
+  <div class="stats">
+    <div class="stat"><span class="sub">Number Hit</span><b id="numAcc">—</b></div>
+    <div class="stat"><span class="sub">Size Hit</span><b id="sizeAcc">—</b></div>
+    <div class="stat"><span class="sub">Color Hit</span><b id="colorAcc">—</b></div>
+    <div class="stat"><span class="sub">Combined</span><b id="combinedAcc">—</b></div>
+  </div>
+</section>
+</div>
+<footer>Wingo Pro • Experimental analytics • Results should not be treated as certain or guaranteed.</footer>
+</div>
+
+<script>
+const KEY="wingoProHistoryV1";
+let historyData=JSON.parse(localStorage.getItem(KEY)||"[]");
+
+const $=id=>document.getElementById(id);
+const sizeOf=n=>n>=5?"Big":"Small";
+const colorOf=n=>[0,3,6,9].includes(n)?"Red":([1,4,7].includes(n)?"Green":"Violet");
+
+function save(){localStorage.setItem(KEY,JSON.stringify(historyData));}
+function features(arr){
+  const w=arr.slice(-Math.max(5,Math.min(100,+$("window").value||20)));
+  const freq=Array(10).fill(0); w.forEach(x=>freq[x]);
+  w.forEach(x=>freq[x]++);
+  const last=w[w.length-1], recent=w.slice(-5);
+  const sizeBias=recent.filter(x=>x>=5).length-recent.filter(x=>x<5).length;
+  const colorCounts={Red:0,Green:0,Violet:0}; w.forEach(x=>colorCounts[colorOf(x)]++);
+  return {w,freq,last,sizeBias,colorCounts};
+}
+function predict(arr){
+  if(arr.length<5) return null;
+  const f=features(arr), scores=Array(10).fill(0);
+  f.freq.forEach((v,i)=>scores[i]+=Math.sqrt(v)*2);
+  // Mild recency weighting; deliberately avoids claiming deterministic patterns.
+  f.w.forEach((n,i)=>scores[n]+=((i+1)/f.w.length)*1.5);
+  // Favor underrepresented values slightly to create a diversified candidate.
+  const mean=f.w.length/10;
+  scores.forEach((s,i)=>scores[i]+=Math.max(0,mean-f.freq[i])*.15);
+  const ranked=scores.map((s,i)=>({n:i,s})).sort((a,b)=>b.s-a.s);
+  const top=ranked[0], second=ranked[1];
+  const spread=Math.max(0,Math.min(1,(top.s-second.s)/(top.s+0.0001)));
+  const dataConfidence=Math.min(1,arr.length/30);
+  const confidence=Math.round((50+spread*35)*dataConfidence);
+  const n=top.n;
+  return {number:n,size:sizeOf(n),color:colorOf(n),confidence,reason:`Top candidate score ${top.s.toFixed(2)} vs ${second.s.toFixed(2)}. Signal strength is limited by sample size and recent distribution.`};
+}
+function renderPrediction(){
+  const p=predict(historyData);
+  if(!p){$("pNum").textContent="—";$("pSize").textContent="—";$("pColor").textContent="—";$("confidenceText").textContent="0%";$("confBar").style.width="0%";$("reason").textContent="Enter at least 5 historical results to activate the experimental analysis.";return;}
+  $("pNum").textContent=p.number;$("pSize").textContent=p.size;$("pColor").textContent=p.color;
+  $("pColor").className="value "+(p.color==="Red"?"red":p.color==="Green"?"green":"yellow");
+  $("confidenceText").textContent=p.confidence+"%";$("confBar").style.width=p.confidence+"%";$("reason").textContent=p.reason;
+}
+function renderHistory(){
+  $("history").innerHTML=historyData.slice().reverse().map((r,i)=>`<tr><td>${escapeHtml(r.period||"—")}</td><td><b>${r.n}</b></td><td>${sizeOf(r.n)}</td><td class="${colorOf(r.n)==="Red"?"red":colorOf(r.n)==="Green"?"green":"yellow"}">${colorOf(r.n)}</td></tr>`).join("");
+  $("samples").textContent=historyData.length;
+  $("status").textContent=historyData.length>=5?"Active":"Waiting";
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function backtest(){
+  if(historyData.length<8){$("accuracy").textContent="—";["numAcc","sizeAcc","colorAcc","combinedAcc"].forEach(id=>$(id).textContent="—");$("streak").textContent="—";draw([]);return;}
+  let nh=sh=ch=all=0,total=0,curve=[],wins=0;
+  for(let i=5;i<historyData.length;i++){
+    const arr=historyData.slice(0,i).map(x=>x.n), p=predict(arr), actual=historyData[i].n;
+    if(!p) continue; total++;
+    const n=p.number===actual,s=p.size===sizeOf(actual),c=p.color===colorOf(actual);
+    nh+=n;sh+=s;ch+=c;all+=(n&&s&&c);wins=n?wins+1:0;curve.push(Math.round(nh/total*100));
+  }
+  $("numAcc").textContent=Math.round(nh/total*100)+"%";$("sizeAcc").textContent=Math.round(sh/total*100)+"%";$("colorAcc").textContent=Math.round(ch/total*100)+"%";$("combinedAcc").textContent=Math.round(all/total*100)+"%";$("accuracy").textContent=Math.round(nh/total*100)+"%";
+  let s=0;for(let i=historyData.length-1;i>=5;i--){const p=predict(historyData.slice(0,i).map(x=>x.n));if(p&&p.number===historyData[i].n)s++;else break;}$("streak").textContent=s;
+  draw(curve);
+}
+function draw(vals){
+  const c=$("chart"),ctx=c.getContext("2d"),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle="#26314d";ctx.lineWidth=1;for(let y=20;y<h;y+=35){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+  if(!vals.length)return;ctx.strokeStyle="#6ea8ff";ctx.lineWidth=3;ctx.beginPath();
+  vals.forEach((v,i)=>{const x=i/(vals.length-1||1)*w,y=h-(v/100)*(h-20)-10;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+}
+function refresh(){renderPrediction();renderHistory();backtest();}
+$("addBtn").onclick=()=>{const v=$("result").value;if(v===""){alert("Select a result first.");return;}historyData.push({period:$("period").value.trim(),n:+v,t:Date.now()});$("period").value="";$("result").value="";save();refresh();};
+$("clearBtn").onclick=()=>{if(confirm("Clear all Wingo Pro history?")){historyData=[];save();refresh();}};
+$("demoBtn").onclick=()=>{const demo=[2,7,5,1,8,3,6,0,4,9,2,5,7,3,1,6,8,4,0,9,5,2,7,6,1,8,3,4,9,0,2,6,5,7,1,3,8,4,9,2];historyData=demo.map((n,i)=>({period:"DEMO-"+String(i+1).padStart(3,"0"),n,t:Date.now()-((demo.length-i)*60000)}));save();refresh();};
+$("window").oninput=refresh;$("minConf").oninput=refresh;refresh();
+</script>
+</body>
+</html>
